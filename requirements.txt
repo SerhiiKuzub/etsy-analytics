@@ -11,3 +11,4 @@ pre-commit
 openpyxl
 scipy
 duckdb
+matplotlib

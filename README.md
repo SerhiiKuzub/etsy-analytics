@@ -1,165 +1,140 @@
 # Etsy Shop Analytics
 
 [Українська версія](README.uk.md)
+
 **Live demo:** https://etsy-shop-analytics.streamlit.app/ (synthetic data)
 
-An end-to-end analytics project built around a small Etsy shop: data in PostgreSQL, SQL models, a Streamlit dashboard and a Power BI report on top of the same data.
+Profit analytics for an Etsy shop: SQL models on PostgreSQL, a Streamlit dashboard and a Power BI report built on the same data. The repository contains only made-up data. I analyse real shops of people I know separately: their data isn't here, and the findings below are anonymized.
 
-> **Heads up:** every number in this repo comes from synthetic data. The real shop's data never goes to GitHub (more on that below).
+**The real case in short**
 
-## Why I built this
+- Over the same calendar period, the small shop's sales dropped by about half (30 → 14 orders). A handful of products account for almost all of the loss; no change was detected in the rest of the catalogue.
+- After mid-2024 the biggest Etsy fee is payment processing (about 11% of item revenue), not the transaction fee (6.5%).
+- Products barely differ by margin: materials cost about 5% of revenue, so sales volume is what separates one product from another.
+- Why sales dropped can't be seen in this data.
 
-Some people I know run a handmade shop on Etsy. Etsy Stats tells them how much they sold, but not what they actually earned once fees and materials are subtracted. I wanted to answer one simple question: **which products are really worth making?**
+## Why
 
-I also wanted a project with a real business question instead of yet another outdated dataset.
+Some people I know run handmade shops on Etsy. Etsy Stats shows how much was sold, but not what is left after fees, shipping and materials. I wanted to answer two questions: which products are really worth making, and what is happening to sales.
 
-## What's inside
+I first built and tuned the model on a made-up shop so I'd have something to show publicly, then connected the Etsy API and ran the same model on real data.
 
-- **Data generator** that creates a realistic fake shop: 30 products, 6 categories, about 3,900 orders over two years, with seasonality, growth and a few products that quietly lose money.
-- **PostgreSQL** (Docker) with a small schema: listings, orders, order items, product costs, Etsy fees.
-- **SQL views** that calculate profit per order item. Both dashboards read from the same view, so the numbers always match.
-- **Streamlit dashboard** with filters, Pareto analysis and a revenue vs. margin chart.
-- **Power BI report** (3 pages) telling the same story a bit differently.
-- **Data quality tests** (pytest) and a GitHub Actions workflow that runs them on every push.
+## Real shops (anonymized)
 
-## Architecture
+The data comes from Etsy API v3: listings, orders and the financial ledger (fees, payouts). Raw files and tokens stay on my computer only, so these findings can't be reproduced from the repository.
 
-```
-synthetic generator / Etsy API (planned)
-        |
-   CSV files (data/sample)
-        |
-   PostgreSQL: core.*  (tables)
-        |
-   PostgreSQL: analytics.v_item_facts  (one row per order item, with fees, costs and profit)
-        |
-   Streamlit dashboard        Power BI report
-```
+### Shop A (small)
 
-## What the data says
+Fewer than two hundred orders over a few years, so I'm careful with conclusions. I use exact Poisson intervals and an exact binomial test.
 
-I planted these patterns in the generator myself, to check that the analysis finds them. They show the kind of answers the project is built to give on real data:
+#### Where the money goes
 
-- **Three products lose money**, yet they bring in about 24% of all revenue. If you only look at sales, they look like successes.
-- The biggest of them, a jewelry item, is the **#1 product by revenue (~$26k) with a negative profit**.
-- **Jewelry** is the 2nd category by revenue but only 5th by profit. Textile earns more with less revenue.
-- **Sales peak in November and December** (the typical Etsy holiday-gift seasonality), and the shop grows year over year.
-- **US buyers bring more than half of the revenue**, and about **24% of buyers come back** for a second order.
+After mid-2024 every order is paid by card through Etsy, so costs are fully visible. The percentages below are of item revenue after discounts, excluding shipping and taxes. Etsy's sales fees take about 27% (they are also charged on shipping and tax, so they look larger relative to the items alone), listing renewals and Etsy Ads take about another 5%, and materials and packaging about 5%. That leaves roughly 70% before paying for labour.
+
+The biggest single item is payment processing: about 11% of item revenue, or roughly 7% of the order total. That is more than the 3% + $0.25 Etsy lists for US sellers, and the rate depends on the country of the seller's bank.
+
+Until mid-2024 some buyers paid through PayPal. Its fees aren't in Etsy's financial ledger (59 of the 92 orders in that period), so the margin there is overstated: no more than ~80% before overhead and ~74% after, and the true figure is lower.
+
+Shipping nets out close to zero in total, but that's an estimate: postage labels aren't in the Etsy ledger, so I took the postal rates from the owner. If postage is 20% more or less expensive, the margin moves by about 7 points.
+
+#### What is happening to sales
+
+Between 1 January and 23 November the shop had 30 orders in 2025 and 14 in 2026. Eight products, picked by their sales in the two previous years (before the drop), sold 25 units in 2025 and 8 in 2026: a ratio of about 0.3, 95% interval 0.1-0.7. The rest of the catalogue went from 6 units to 8, so no change was detected. That interval is wide (0.4-4.7), so I can't rule out either a big rise or a big fall there.
+
+Of the 22 units lost, 15 come from three products. One product that once spiked sold nothing in 2025-2026, so it adds nothing to this drop.
+
+I noticed the drop on a chart and only then tested it, so the p-value (≈ 0.005 for the top products) is descriptive, not a test of a hypothesis set in advance.
+
+Since 2024 the shop has run no Etsy Ads and added almost no new listings, and the shipping price for US buyers went up noticeably. Those are coincidences in time, not proof of a cause. At ~1 order a month, a test like this would notice a doubling of sales within six months only about 25% of the time (my simulation), so a quick experiment would prove nothing. New listings are cheap and worth adding, but don't expect fast confirmation.
+
+#### What can be said about products
+
+Of the 33 products that sold, 11 were bought only once and 12 account for 80% of the units. Products with five or more sales have margins between 69% and 84%: materials cost almost nothing, so a product's profit almost entirely follows its sales volume. Ranking products by profitability on data like this would be overreaching. So the answer to "which products are worth making" comes from sales, not from margin.
+
+#### What I don't know
+
+Why sales dropped, what PayPal really cost, how much postage to the UK and Switzerland costs (a placeholder rate for distant countries is used there), and whether the payment processing rate changed over time.
+
+#### Small things that broke the numbers
+
+- Etsy returns line-item prices before discounts, and more than half of the orders had a discount. Without a correction, profit was overstated.
+- A listing's `created_timestamp` is the date of its last renewal. After switching to `original_creation_timestamp`, "31 new listings" in a year became one.
+- The first and last months of data are incomplete and drew fake dips on the chart.
+- The first version of my generator produced 59% repeat buyers, which is unrealistic for Etsy. A test now catches this.
 
 ## Dashboards
 
-### Streamlit
+Both dashboards read the same SQL view, `analytics.v_item_facts` (one row per order item, with fees, costs and profit), so their numbers match.
 
-| Overview | Products |
+| Streamlit: overview | Streamlit: products |
 |---|---|
 | ![Streamlit overview](docs/streamlit_overview_1.png) | ![Streamlit products](docs/streamlit_products_1.png) |
 
 More screenshots: [overview, part 2](docs/streamlit_overview_2.png), [products, part 2](docs/streamlit_products_2.png), [customers](docs/streamlit_customers.png).
 
-### Power BI
-
-The report file is in `dashboard/powerbi/etsy_demo.pbix` (synthetic data only).
+The Power BI report is in `dashboard/powerbi/etsy_demo.pbix` (synthetic data only):
 
 | Overview | Products | Customers |
 |---|---|---|
 | ![Power BI overview](docs/powerbi_overview.png) | ![Power BI products](docs/powerbi_products.png) | ![Power BI customers](docs/powerbi_customers.png) |
 
+Locally the dashboard reads Postgres. In the demo (and for anyone without Docker), DuckDB builds the same tables from CSV files and runs the same SQL files from `sql/models`.
+
+The demo data generator deliberately adds seasonality and three loss-making products, and a test checks that they are still there. So on the demo the analysis "finds" what I put there myself: that checks the model, it isn't a discovery. The real findings are above.
+
 ## How profit is calculated
 
 ```
-profit = revenue - Etsy fees - cost of goods
+profit = revenue (after discounts) - Etsy fees - cost of goods + shipping paid by the buyer - postage
 ```
 
-- Etsy charges fees per order (listing, transaction, payment processing, offsite ads). I split each order's fees between its items in proportion to their revenue.
-- Cost of goods comes from a separate table, because Etsy doesn't know what the materials cost. In a real shop, the owner fills it in.
-- **Not included:** shipping, ads outside Etsy, taxes and labour. So the margin isn't perfect, but it's close to reality.
-- Fee rates in the generator are approximate. Check Etsy's current fees before trusting the absolute numbers.
+For real data, fees come from Etsy's financial ledger, which I checked for continuity (the balance adds up entry by entry). I split an order's fees between its items in proportion to revenue, and show costs that aren't tied to a sale (renewals, ads) separately.
 
-## Data quality
+In the demo, the generator calculates fees using the rates Etsy publishes for US sellers (checked on 23 Nov 2026): $0.20 per listing, 6.5% transaction fee (shipping included), 3% + $0.25 payment processing, and 15% for Offsite Ads (12% for shops above $10k revenue a year).
 
-`tests/test_data_quality.py` runs 10 checks: unique keys, no empty values in key columns, valid foreign keys, positive amounts, order total = items + shipping, known fee types, a realistic repeat-buyer rate and so on. The generator also plants three loss-making products on purpose, and a test makes sure they stay there.
+Not included: labour, taxes, advertising outside Etsy. In the demo, postage as well.
 
-```bash
-pytest -q
-```
+## Running it
 
-## Run it yourself
-
-You need Python 3.12+ and Docker.
+You need Python 3.12+. The simplest way, without Docker, is demo mode on DuckDB:
 
 ```bash
 git clone https://github.com/SerhiiKuzub/etsy-analytics.git
 cd etsy-analytics
-
-cp .env.example .env        # then set a password in .env
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r dashboard/requirements.txt
+DEMO_MODE=1 streamlit run dashboard/app.py
+```
 
+The full version with PostgreSQL:
+
+```bash
+cp .env.example .env        # then set a password in .env
+pip install -r requirements.txt
 docker compose up -d
 python -m src.synthetic.generate
 python -m src.load.load_to_postgres
-
-set -a; source .env; set +a
-for f in sql/models/*.sql; do
-  docker exec -i etsy_db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < "$f"
-done
-
+./scripts/apply_models.sh
 streamlit run dashboard/app.py
 ```
 
 If port 5432 is busy on your machine, set `POSTGRES_PORT=5433` in `.env` (that's what happened to me).
 
+`pytest -q` runs 10 data quality checks (unique keys, valid foreign keys, positive amounts, "order total = items + shipping", a realistic repeat-buyer rate). GitHub Actions runs the same checks after every push.
+
 ## Privacy
 
-The goal was a public repo with a real-life story and zero shop data:
+Raw data and tokens stay local: `data/raw` and `secrets/` are git-ignored. Buyers are stored as salted hashes, never as names or addresses. A pre-commit hook (gitleaks) scans every commit, and before publishing I also scanned the whole history.
 
-- `.env`, tokens and everything in `data/raw` are git-ignored.
-- All public data is generated. The only dataset in the repo is `data/sample`.
-- Buyers are stored as hashes, never as names or addresses.
-- A pre-commit hook (gitleaks) scans every commit for secrets, so I don't accidentally commit passwords, API keys or other non-public information.
-- The Power BI file in the repo is built on synthetic data only.
+## What's next
 
-## Things that went wrong (and what I learned)
-
-This is my first serious project of this size (and it's tied to a real business whose owners wanted to stay anonymous), so a lot went wrong. Here's what taught me the most.
-
-**Environment and tools**
-
-- My Python version was so new that some libraries (PyYAML, for example) had no prebuilt packages, and pip asked for a C++ compiler. Now I check version compatibility and pin the Python version in the project.
-- Windows **Smart App Control** blocked Python's compiled libraries (NumPy, SQLAlchemy), so I moved the whole project to WSL2. Along the way I relearned the Linux terminal: permissions, user groups and paths between Windows and WSL.
-- A local PostgreSQL on Windows was already using port 5432, so Power BI kept talking to the wrong database. Moving the Docker database to another port fixed it.
-
-**Secrets and security**
-
-- My editor left a backup of my `.env` file (`.env.save`) and it almost got committed. I noticed it in `git status` and tightened `.gitignore`.
-
-**Data and analytics**
-
-- The first version of my generator gave 59% repeat buyers, which is unrealistic for Etsy. A test now catches this kind of thing.
-- The first and last months of data were incomplete and created fake "dips" on the chart. I added a full-month flag to the view.
-
-**What I learned**
-
-This is my first project like this, from start to finish. In practice I picked up:
-
-- **SQL:** CTEs, window functions, aggregations, views, relationships between tables;
-- **Python:** pandas, NumPy, SQLAlchemy, python-dotenv, Plotly, Streamlit, pytest;
-- **Tools:** Docker, Git, GitHub Actions, WSL2, pre-commit;
-- **Power BI:** data model, DAX measures, conditional formatting, report design;
-- **Approach:** a single source of truth for both dashboards, data quality tests and honest assumptions in the README.
-
-## Roadmap
-
-- [x] Synthetic data, SQL models, Streamlit and Power BI dashboards, tests, CI
-- [ ] Pull real data through the Etsy API (access is approved, extractors are next)
-- [ ] Incremental loading and a scheduled daily refresh
-- [ ] Sales forecast for the next months
-- [ ] Public demo of the Streamlit app
+- Connect a second, larger and older shop and compare it with the first: it has enough data to analyse buyers.
+- A scheduled daily refresh.
 
 ## Tech
 
-Python, pandas, SQLAlchemy, PostgreSQL, Docker, SQL (CTEs, window functions), Streamlit, Plotly, Power BI (DAX), pytest, GitHub Actions.
+Python, pandas, SQLAlchemy, PostgreSQL, DuckDB, SQL (CTEs, window functions), Streamlit, Plotly, Power BI (DAX), pytest, GitHub Actions, Docker.
 
 ## Author
 
