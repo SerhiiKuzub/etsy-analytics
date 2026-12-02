@@ -39,6 +39,45 @@ st.subheader("Виручка та прибуток за місяцями")
 monthly = df.groupby("month")[["revenue", "profit"]].sum()
 st.bar_chart(monthly)
 
+st.subheader("Товари: прибуток і маржа")
+products = (
+    known.groupby(["listing_id", "title"], as_index=False)
+    .agg(штук=("quantity", "sum"), виручка=("revenue", "sum"), прибуток=("profit", "sum"))
+)
+products["маржа"] = products["прибуток"] / products["виручка"] * 100
+products = products.sort_values("прибуток", ascending=False)
+
+st.dataframe(
+    products.drop(columns="listing_id"),
+    hide_index=True,
+    use_container_width=True,
+    column_config={
+        "виручка": st.column_config.NumberColumn(format="$%.0f"),
+        "прибуток": st.column_config.NumberColumn(format="$%.0f"),
+        "маржа": st.column_config.NumberColumn(format="%.0f%%"),
+    },
+)
+
+st.subheader("Країни: замовлення, виручка, маржа")
+countries = (
+    known.assign(країна=known["buyer_country"].str.strip())
+    .groupby("країна", as_index=False)
+    .agg(замовлень=("order_id", "nunique"), виручка=("revenue", "sum"), прибуток=("profit", "sum"))
+)
+countries["маржа"] = countries["прибуток"] / countries["виручка"] * 100
+countries = countries.sort_values("прибуток", ascending=False)
+
+st.dataframe(
+    countries,
+    hide_index=True,
+    use_container_width=True,
+    column_config={
+        "виручка": st.column_config.NumberColumn(format="$%.0f"),
+        "прибуток": st.column_config.NumberColumn(format="$%.0f"),
+        "маржа": st.column_config.NumberColumn(format="%.0f%%"),
+    },
+)
+
 st.caption(
     "До середини 2024 комісій PayPal у журналі немає, тож маржа за той час завищена. "
     "Пересилка це оцінка."
