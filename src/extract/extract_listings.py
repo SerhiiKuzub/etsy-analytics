@@ -8,9 +8,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.extract.etsy_client import get
+from src.shop import RAW, env
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = ROOT / "data" / "raw" / "listings"
+RAW_DIR = RAW / "listings"
 PAGE_SIZE = 100
 STATES = ["active", "inactive", "sold_out", "expired"]
 
@@ -31,7 +32,7 @@ def fetch_state(shop_id: str, state: str) -> list[dict]:
 
 
 def main() -> None:
-    shop_id = os.environ["ETSY_SHOP_ID"]
+    shop_id = env("ETSY_SHOP_ID")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     fetched_at = datetime.now(timezone.utc).isoformat()
 

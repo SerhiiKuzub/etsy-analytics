@@ -19,7 +19,7 @@ load_dotenv(ROOT / ".env")
 
 AUTH_URL = "https://www.etsy.com/oauth/connect"
 TOKEN_URL = "https://api.etsy.com/v3/public/oauth/token"
-TOKEN_FILE = ROOT / "secrets" / "etsy_tokens.json"  # папка secrets/ у .gitignore
+from src.shop import TOKEN_FILE, env  # шлях токенів і ключі залежать від SHOP
 
 
 def _b64url(data: bytes) -> str:
@@ -42,7 +42,7 @@ def save_tokens(payload: dict) -> None:
 
 
 def authorize() -> None:
-    client_id = os.environ["ETSY_API_KEY"]
+    client_id = env("ETSY_API_KEY")
     redirect_uri = os.environ["ETSY_REDIRECT_URI"]
     scopes = os.getenv("ETSY_SCOPES", "listings_r shops_r transactions_r billing_r")
 
@@ -102,7 +102,7 @@ def get_access_token() -> str:
         TOKEN_URL,
         data={
             "grant_type": "refresh_token",
-            "client_id": os.environ["ETSY_API_KEY"],
+            "client_id": env("ETSY_API_KEY"),
             "refresh_token": data["refresh_token"],
         },
         timeout=30,

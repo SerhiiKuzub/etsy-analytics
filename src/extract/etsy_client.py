@@ -7,6 +7,7 @@ import time
 
 import requests
 
+from src.shop import env
 from src.extract.etsy_auth import get_access_token
 
 BASE_URL = "https://openapi.etsy.com/v3/application"
@@ -14,7 +15,7 @@ BASE_URL = "https://openapi.etsy.com/v3/application"
 
 def _headers() -> dict:
     # Формат keystring:shared_secret обов'язковий з 9 лютого 2026
-    api_key = f'{os.environ["ETSY_API_KEY"]}:{os.environ["ETSY_SHARED_SECRET"]}'
+    api_key = f'{env("ETSY_API_KEY")}:{env("ETSY_SHARED_SECRET")}'
     return {"x-api-key": api_key, "Authorization": f"Bearer {get_access_token()}"}
 
 

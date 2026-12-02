@@ -17,10 +17,10 @@ from sqlalchemy.engine import URL
 from src.load.params import load_params
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW = ROOT / "data" / "raw"
+from src.shop import RAW, DB_NAME as SHOP_DB  # шляхи й база залежать від SHOP
 load_dotenv(ROOT / ".env")
 
-DB_NAME = os.getenv("REAL_DB_NAME", "etsy_real")
+DB_NAME = os.getenv("REAL_DB_NAME", SHOP_DB)
 PAYMENT_MATCH_DAYS = 3  # допуск між замовленням і платежем у журналі
 
 PARAMS = load_params()

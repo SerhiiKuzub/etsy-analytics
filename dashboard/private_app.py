@@ -1,15 +1,20 @@
 """ПРИВАТНИЙ дашборд малого магазину: реальні дані, лише локально."""
 import os
+import sys
+from pathlib import Path
 
-# Має бути ДО імпорту data_layer: примусово беремо реальну базу
-os.environ["POSTGRES_DB"] = "etsy_real"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # корінь проєкту, щоб бачити src.shop
+from src.shop import DB_NAME, SHOP
+
+# Має бути ДО імпорту data_layer: примусово беремо реальну базу активного магазину
+os.environ["POSTGRES_DB"] = DB_NAME
 
 import pandas as pd
 import streamlit as st
 from data_layer import read_df, use_demo
 
 st.set_page_config(page_title="Приватно: малий магазин", layout="wide")
-st.error("🔒 ПРИВАТНО: реальні дані магазину. Не публікувати й не комітити скріншоти.")
+st.error(f"🔒 ПРИВАТНО: реальні дані, магазин {SHOP.upper()}. Не публікувати й не комітити скріншоти.")
 
 if use_demo():
     st.warning("Немає налаштувань Postgres у .env, показувати нічого.")

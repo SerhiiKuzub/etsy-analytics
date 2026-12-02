@@ -8,9 +8,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from src.extract.etsy_client import get
+from src.shop import RAW, env
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = ROOT / "data" / "raw" / "ledger"
+RAW_DIR = RAW / "ledger"
 PAGE_SIZE = 100
 START = datetime(2020, 10, 1, tzinfo=timezone.utc)  # трохи раніше за першу продажу
 CHUNK_DAYS = 30  # Etsy дозволяє діапазон не більше 31 дня
@@ -32,7 +33,7 @@ def fetch_range(shop_id: str, start_ts: int, end_ts: int) -> list[dict]:
 
 
 def main() -> None:
-    shop_id = os.environ["ETSY_SHOP_ID"]
+    shop_id = env("ETSY_SHOP_ID")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
     now = datetime.now(timezone.utc)

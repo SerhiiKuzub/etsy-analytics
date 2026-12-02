@@ -4,9 +4,12 @@ import sys
 from datetime import date
 from pathlib import Path
 
-os.environ["POSTGRES_DB"] = "etsy_real"  # має бути до імпорту data_layer
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))  # щоб бачити src.shop
 sys.path.insert(0, str(ROOT / "dashboard"))
+from src.shop import DB_NAME, SHOP
+
+os.environ["POSTGRES_DB"] = DB_NAME  # має бути до імпорту data_layer
 
 import pandas as pd
 from data_layer import read_df, use_demo
@@ -123,6 +126,6 @@ html = f"""<!doctype html><html lang="uk"><head><meta charset="utf-8">
 
 out = ROOT / "reports"
 out.mkdir(exist_ok=True)
-path = out / f"owner_report_{today.isoformat()}.html"
+path = out / f"owner_report_{SHOP}_{today.isoformat()}.html"
 path.write_text(html, encoding="utf-8")
 print("Готово:", path)

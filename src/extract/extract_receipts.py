@@ -8,14 +8,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.extract.etsy_client import get
+from src.shop import RAW, env
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = ROOT / "data" / "raw" / "receipts"
+RAW_DIR = RAW / "receipts"
 PAGE_SIZE = 100
 
 
 def main() -> None:
-    shop_id = os.environ["ETSY_SHOP_ID"]
+    shop_id = env("ETSY_SHOP_ID")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
 
     results, offset = [], 0

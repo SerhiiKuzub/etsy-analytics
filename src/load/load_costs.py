@@ -10,12 +10,12 @@ import pandas as pd
 from sqlalchemy import text
 
 from src.load.load_real_data import get_engine
-
 from src.load.params import load_params
+from src.shop import RAW
 
 ROOT = Path(__file__).resolve().parents[2]
-FILE = ROOT / "data" / "raw" / "costs.xlsx"
-RECEIPTS = ROOT / "data" / "raw" / "receipts" / "receipts.json"
+FILE = RAW / "costs.xlsx"
+RECEIPTS = RAW / "receipts" / "receipts.json"
 PACKAGING_COST_USD = load_params()["packaging_usd"]  # пакування на штуку фізичного товару
 
 
