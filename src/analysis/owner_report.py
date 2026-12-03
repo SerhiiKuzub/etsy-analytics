@@ -175,7 +175,7 @@ if full_years:
                      f"Найбільше замовлень за ці роки у місяці: {MONTHS[int(sm.idxmax()) - 1]}.</p>")
 weekday_html = ""
 if rich:
-    wd = orders.groupby(orders["order_date"].dt.dayofweek).size().reindex(range(7), fill_value=0)
+    wd = orders.groupby(orders["order_date"].dt.day_of_week).size().reindex(range(7), fill_value=0)
     weekday_html = ("<h2>Дні тижня</h2>" + bar_svg(WEEKDAYS, [int(v) for v in wd.values])
                     + "<p class='muted'>Замовлень за весь час за днями тижня.</p>")
 
